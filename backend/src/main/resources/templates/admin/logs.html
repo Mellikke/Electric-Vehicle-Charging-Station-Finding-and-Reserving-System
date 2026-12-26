@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Şarj Kayıtları | ŞarjBul</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="admin-shell">
+<aside th:replace="~{admin/fragments/layout :: sidebar('logs')}"></aside>
+
+<main class="container">
+    <h1>Şarj kayıtları</h1>
+
+    <section class="panel-card">
+        <h2>Tüm şarj işlemleri <span class="count" th:text="'(' + ${#lists.size(logs)} + ')'"></span></h2>
+
+        <div class="user-filters">
+            <input type="text" id="log-search" placeholder="Kullanıcı ya da istasyon ara" autocomplete="off">
+        </div>
+
+        <p class="muted" th:if="${#lists.isEmpty(logs)}">Henüz tamamlanmış bir şarj işlemi yok.</p>
+
+        <table class="data-table" th:if="${!#lists.isEmpty(logs)}">
+            <thead>
+            <tr>
+                <th>Kullanıcı</th>
+                <th>İstasyon</th>
+                <th>Soket</th>
+                <th>Başlangıç</th>
+                <th>Bitiş</th>
+                <th>Enerji</th>
+                <th>Birim fiyat</th>
+                <th>Tutar</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="log : ${logs}"
+                th:attr="data-user=${log.user.name + ' ' + log.user.surname},data-station=${log.chargingUnit.station.name}">
+                <td th:text="${log.user.name + ' ' + log.user.surname}">Kullanıcı</td>
+                <td>
+                    <span th:text="${log.chargingUnit.station.name}">İstasyon</span>
+                    <div class="muted" th:text="${log.chargingUnit.station.city}">Şehir</div>
+                </td>
+                <td th:text="${log.chargingUnit.connectorType.title}">Soket</td>
+                <td th:text="${#temporals.format(log.startTime, 'dd.MM.yyyy HH:mm')}">tarih</td>
+                <td th:text="${#temporals.format(log.endTime, 'dd.MM.yyyy HH:mm')}">tarih</td>
+                <td th:text="${#numbers.formatDecimal(log.energyKwh, 1, 2) + ' kWh'}">kWh</td>
+                <td th:text="${#numbers.formatDecimal(log.unitPrice, 1, 2) + ' ₺'}">fiyat</td>
+                <td th:text="${#numbers.formatDecimal(log.totalCost, 1, 2) + ' ₺'}">tutar</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<script>
+    function normalize(text) {
+        return (text || '')
+            .toLocaleLowerCase('tr')
+            .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g')
+            .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
+            .replace(/[^a-z0-9 ]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    const logSearch = document.getElementById('log-search');
+    const logRows = document.querySelectorAll('table.data-table tbody tr');
+
+    if (logSearch) {
+        logSearch.addEventListener('input', () => {
+            const query = normalize(logSearch.value);
+            logRows.forEach(row => {
+                const match = !query
+                    || normalize(row.dataset.user).includes(query)
+                    || normalize(row.dataset.station).includes(query);
+                row.hidden = !match;
+            });
+        });
+    }
+</script>
+</body>
+</html>

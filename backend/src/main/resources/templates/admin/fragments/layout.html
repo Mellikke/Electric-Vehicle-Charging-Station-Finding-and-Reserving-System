@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<aside th:fragment="sidebar(active)" class="admin-sidebar">
+    <div class="sidebar-brand">⚡ ŞarjBul</div>
+    <div class="sidebar-subtitle">Yönetici paneli</div>
+
+    <nav class="admin-nav">
+        <span class="nav-section">Menü</span>
+        <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">Genel bakış</a>
+        <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">Kullanıcılar</a>
+        <a th:href="@{/admin/reservations}" th:classappend="${active == 'reservations'} ? 'active'">Rezervasyonlar</a>
+        <a th:href="@{/admin/logs}" th:classappend="${active == 'logs'} ? 'active'">Şarj kayıtları</a>
+    </nav>
+
+    <div class="sidebar-user">
+        <span class="sidebar-user-email" sec:authentication="name">admin@sarjbul.com</span>
+        <span class="badge badge-admin">Admin</span>
+        <form th:action="@{/admin/logout}" method="post">
+            <button type="submit" class="btn btn-outline sidebar-logout">Çıkış yap</button>
+        </form>
+    </div>
+</aside>
+
+</body>
+</html>

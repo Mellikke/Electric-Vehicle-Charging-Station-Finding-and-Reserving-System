@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yönetici Paneli | ŞarjBul</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="admin-shell">
+<aside th:replace="~{admin/fragments/layout :: sidebar('dashboard')}"></aside>
+<main class="container">
+    <h1>Genel bakış</h1>
+
+    <div class="alert alert-info" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">Kullanıcılar</div>
+            <div class="stat-value" th:text="${userCount}">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">İşletmeciler</div>
+            <div class="stat-value" th:text="${operatorCount}">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">İstasyonlar</div>
+            <div class="stat-value" th:text="${stationCount}">0</div>
+        </div>
+    </div>
+
+    <section class="import-card">
+        <h2>Open Charge Map'ten istasyon çek</h2>
+        <p class="import-hint">Seçilen şehrin merkezine 25 km mesafedeki istasyonlar veritabanına eklenir. Zaten kayıtlı olanlar atlanır.</p>
+
+        <form th:action="@{/admin/import}" method="post" class="import-form">
+            <select name="city" required>
+                <option th:each="city : ${cities}" th:value="${city}" th:text="${city}">Şehir</option>
+            </select>
+            <button type="submit" class="btn">İstasyonları çek</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

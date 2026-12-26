@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yönetici Girişi | ŞarjBul</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="center-page">
+    <div class="card">
+        <div class="brand">⚡ ŞarjBul</div>
+        <p class="subtitle">Sistem yöneticisi girişi</p>
+
+        <div class="alert alert-error" th:if="${param.error}">
+            E-posta veya şifre hatalı.
+        </div>
+        <div class="alert alert-error" th:if="${param.denied}">
+            Bu sayfaya erişim yetkiniz yok.
+        </div>
+        <div class="alert alert-info" th:if="${param.logout}">
+            Çıkış yaptınız.
+        </div>
+
+        <form th:action="@{/admin/login}" method="post">
+            <div class="form-group">
+                <label for="email">E-posta</label>
+                <input type="email" id="email" name="email"
+                       placeholder="admin@sarjbul.com" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Şifre</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <button type="submit" class="btn">Giriş yap</button>
+        </form>
+
+        <a class="back-link" th:href="@{/}">← Ana sayfaya dön</a>
+    </div>
+</div>
+</body>
+</html>

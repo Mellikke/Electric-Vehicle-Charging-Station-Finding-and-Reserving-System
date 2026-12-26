@@ -1,0 +1,14 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# macOS
+.DS_Store
+
+# Gizli bilgiler (veritabani sifresi, API anahtarlari)
+.env
+.env.*
+!.env.example
+application-local.properties
+*.pem
+*.sql

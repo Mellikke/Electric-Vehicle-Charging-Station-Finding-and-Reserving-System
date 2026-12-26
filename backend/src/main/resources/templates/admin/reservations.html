@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rezervasyonlar | ŞarjBul</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="admin-shell">
+<aside th:replace="~{admin/fragments/layout :: sidebar('reservations')}"></aside>
+
+<main class="container">
+    <h1>Rezervasyonlar</h1>
+
+    <div class="stats">
+        <div class="stat" th:each="entry : ${statusCounts}">
+            <div class="stat-label" th:text="${entry.key.label}">Durum</div>
+            <div class="stat-value" th:text="${entry.value}">0</div>
+        </div>
+    </div>
+
+    <section class="panel-card">
+        <h2>Tüm rezervasyonlar <span class="count" th:text="'(' + ${#lists.size(reservations)} + ')'"></span></h2>
+
+        <div class="user-filters">
+            <input type="text" id="res-search" placeholder="Kullanıcı ya da istasyon ara" autocomplete="off">
+            <select id="status-filter">
+                <option value="">Tüm durumlar</option>
+                <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}">Durum</option>
+            </select>
+        </div>
+
+        <p class="muted" th:if="${#lists.isEmpty(reservations)}">Henüz hiç rezervasyon yok.</p>
+
+        <table class="data-table" th:if="${!#lists.isEmpty(reservations)}">
+            <thead>
+            <tr>
+                <th>Kullanıcı</th>
+                <th>İstasyon</th>
+                <th>Soket</th>
+                <th>Rezervasyon saati</th>
+                <th>Durum</th>
+                <th>Oluşturulma</th>
+                <th>Son değişiklik</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${reservations}"
+                th:attr="data-user=${r.user.name + ' ' + r.user.surname},data-station=${r.chargingUnits.station.name},data-status=${r.status.name()}">
+                <td>
+                    <span th:text="${r.user.name + ' ' + r.user.surname}">Kullanıcı</span>
+                    <div class="muted" th:text="${r.user.email}">e-posta</div>
+                </td>
+                <td>
+                    <span th:text="${r.chargingUnits.station.name}">İstasyon</span>
+                    <div class="muted" th:text="${r.chargingUnits.station.city}">Şehir</div>
+                </td>
+                <td th:text="${r.chargingUnits.connectorType.title}">Soket</td>
+                <td th:text="${#temporals.format(r.startTime, 'dd.MM.yyyy HH:mm') + ' – ' + #temporals.format(r.endTime, 'HH:mm')}">saat</td>
+                <td>
+                    <span class="badge" th:classappend="${'status-' + r.status.name()}" th:text="${r.status.label}">Durum</span>
+                </td>
+                <td th:text="${r.createdAt != null} ? ${#temporals.format(r.createdAt, 'dd.MM.yyyy HH:mm')} : '-'">tarih</td>
+                <td th:text="${r.updatedAt != null} ? ${#temporals.format(r.updatedAt, 'dd.MM.yyyy HH:mm')} : '-'">tarih</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<script>
+    function normalize(text) {
+        return (text || '')
+            .toLocaleLowerCase('tr')
+            .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g')
+            .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
+            .replace(/[^a-z0-9 ]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    const resSearch = document.getElementById('res-search');
+    const statusFilter = document.getElementById('status-filter');
+    const resRows = document.querySelectorAll('table.data-table tbody tr');
+
+    function filterReservations() {
+        const query = normalize(resSearch.value);
+        const status = statusFilter.value;
+        resRows.forEach(row => {
+            const matchesQuery = !query
+                || normalize(row.dataset.user).includes(query)
+                || normalize(row.dataset.station).includes(query);
+            const matchesStatus = !status || row.dataset.status === status;
+            row.hidden = !(matchesQuery && matchesStatus);
+        });
+    }
+
+    if (resSearch) {
+        resSearch.addEventListener('input', filterReservations);
+        statusFilter.addEventListener('change', filterReservations);
+    }
+</script>
+</body>
+</html>

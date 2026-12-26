@@ -1,0 +1,9 @@
+.register-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.register-row .form-group {
+    min-width: 0;
+}

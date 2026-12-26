@@ -1,0 +1,5 @@
+# Bu dosyayi application-local.properties adiyla kopyalayip kendi degerlerini yaz
+DB_USERNAME=
+DB_PASSWORD=
+ADMIN_PASSWORD=
+OCM_API_KEY=

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kullanıcılar | ŞarjBul</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="admin-shell">
+<aside th:replace="~{admin/fragments/layout :: sidebar('users')}"></aside>
+
+<main class="container">
+    <h1>Kullanıcılar</h1>
+
+    <div class="alert alert-info" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+    <section class="panel-card">
+        <h2>Yeni kullanıcı ekle</h2>
+        <form th:action="@{/admin/users}" method="post" class="user-form">
+            <input type="text" name="name" placeholder="Ad" required>
+            <input type="text" name="surname" placeholder="Soyad" required>
+            <input type="email" name="email" placeholder="E-posta" required>
+            <input type="password" name="password" placeholder="Şifre" minlength="6" required>
+            <select name="role" id="role-select" required>
+                <option th:each="r : ${assignableRoles}" th:value="${r}"
+                        th:text="${r.name() == 'USER'} ? 'Kullanıcı' : 'İşletmeci'">Rol</option>
+            </select>
+
+            <div id="station-field" class="station-field">
+                <label>Hangi istasyonun işletmecisi?</label>
+
+                <div th:if="${!#lists.isEmpty(freeStations)}">
+                    <div class="station-filters">
+                        <select id="city-select">
+                            <option value="" disabled selected>Şehir seçin</option>
+                            <option th:each="c : ${freeCities}" th:value="${c}" th:text="${c}">Şehir</option>
+                        </select>
+
+                        <input type="text" id="district-input" list="district-list"
+                               placeholder="İlçe yazın ya da seçin (isteğe bağlı)" disabled autocomplete="off">
+                        <datalist id="district-list"></datalist>
+
+                        <input type="text" id="station-search"
+                               placeholder="İstasyon adı ara" disabled autocomplete="off">
+                    </div>
+
+                    <select name="stationId" id="station-select" size="6" disabled>
+                        <option th:each="s : ${freeStations}"
+                                th:value="${s.id}"
+                                th:attr="data-city=${s.city},data-district=${s.district}"
+                                th:text="${s.name + ' · ' + (s.district != null ? s.district : 'Belirtilmemiş')}">İstasyon</option>
+                    </select>
+                    <p class="muted small" id="station-count"></p>
+                </div>
+
+                <p class="muted" th:if="${#lists.isEmpty(freeStations)}">
+                    Atanabilecek istasyon yok. Önce Genel bakış sayfasından Open Charge Map'ten istasyon çekin.
+                </p>
+            </div>
+
+            <button type="submit" class="btn">Ekle</button>
+        </form>
+    </section>
+
+    <section class="panel-card">
+        <h2>Kayıtlı kullanıcılar <span class="count" th:text="'(' + ${#lists.size(users)} + ')'"></span></h2>
+
+        <div class="user-filters">
+            <input type="text" id="user-search" placeholder="Ad ya da e-posta ara" autocomplete="off">
+            <select id="role-filter">
+                <option value="">Tüm roller</option>
+                <option value="USER">Kullanıcı</option>
+                <option value="OPERATOR">İşletmeci</option>
+                <option value="ADMIN">Admin</option>
+            </select>
+        </div>
+
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Ad Soyad</th>
+                <th>E-posta</th>
+                <th>Rol</th>
+                <th>Yönettiği istasyon</th>
+                <th>Kayıt tarihi</th>
+                <th>İşlemler</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="u : ${users}"
+                th:attr="data-role=${u.role.name()},data-name=${u.name + ' ' + u.surname},data-email=${u.email}">
+                <td th:text="${u.name + ' ' + u.surname}">Ad Soyad</td>
+                <td th:text="${u.email}">e-posta</td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${u.role.name() == 'ADMIN'} ? 'badge-admin' : (${u.role.name() == 'OPERATOR'} ? 'badge-operator' : 'badge-user')"
+                          th:text="${u.role.name() == 'ADMIN'} ? 'Admin' : (${u.role.name() == 'OPERATOR'} ? 'İşletmeci' : 'Kullanıcı')">Rol</span>
+                </td>
+                <td>
+                    <th:block th:if="${u.role.name() == 'OPERATOR'}">
+                        <span th:if="${operatorStations.containsKey(u.id)}" th:text="${operatorStations.get(u.id)}">İstasyon</span>
+                        <span class="muted" th:unless="${operatorStations.containsKey(u.id)}">Atanmamış</span>
+                    </th:block>
+                    <span class="muted" th:unless="${u.role.name() == 'OPERATOR'}">—</span>
+                </td>
+                <td th:text="${u.createdAt != null} ? ${#temporals.format(u.createdAt, 'dd.MM.yyyy HH:mm')} : '-'">tarih</td>
+                <td>
+                    <div class="row-actions" th:if="${u.role.name() != 'ADMIN'}">
+                        <form th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post" class="inline-form">
+                            <select name="role">
+                                <option th:each="r : ${assignableRoles}" th:value="${r}"
+                                        th:selected="${r == u.role}"
+                                        th:text="${r.name() == 'USER'} ? 'Kullanıcı' : 'İşletmeci'">Rol</option>
+                            </select>
+                            <button type="submit" class="btn btn-small">Güncelle</button>
+                        </form>
+                        <form th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="post" class="inline-form js-confirm"
+                              th:attr="data-confirm=${u.role.name() == 'OPERATOR'}
+                                  ? |${u.name + ' ' + u.surname} adlı işletmeciyi silmek üzeresin. İstasyonu boşa düşecek ve kapatılacak, şarj kayıtları korunacak. Emin misin?|
+                                  : |${u.name + ' ' + u.surname} adlı kullanıcıyı silmek istediğine emin misin?|">
+                            <button type="submit" class="btn btn-small btn-danger">Sil</button>
+                        </form>
+                    </div>
+                    <span class="muted" th:if="${u.role.name() == 'ADMIN'}">—</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<div id="confirm-overlay" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <h3 id="confirm-title">Emin misiniz?</h3>
+        <p id="confirm-message"></p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-outline" id="confirm-cancel">Vazgeç</button>
+            <button type="button" class="btn btn-danger" id="confirm-ok">Sil</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const roleSelect = document.getElementById('role-select');
+    const stationField = document.getElementById('station-field');
+    const citySelect = document.getElementById('city-select');
+    const districtInput = document.getElementById('district-input');
+    const districtList = document.getElementById('district-list');
+    const stationSearch = document.getElementById('station-search');
+    const stationSelect = document.getElementById('station-select');
+    const stationCount = document.getElementById('station-count');
+
+    function normalize(text) {
+        return (text || '')
+            .toLocaleLowerCase('tr')
+            .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g')
+            .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
+            .replace(/[^a-z0-9 ]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function toggleStationField() {
+        const isOperator = roleSelect.value === 'OPERATOR';
+        stationField.style.display = isOperator ? 'block' : 'none';
+        if (citySelect && stationSelect) {
+            citySelect.required = isOperator;
+            stationSelect.required = isOperator;
+        }
+    }
+
+    function onCityChange() {
+        const city = citySelect.value;
+        districtInput.disabled = stationSearch.disabled = stationSelect.disabled = !city;
+        districtInput.value = '';
+        stationSearch.value = '';
+
+        const districts = new Set();
+        for (const option of stationSelect.options) {
+            if (option.dataset.city === city) {
+                districts.add(option.dataset.district || 'Belirtilmemiş');
+            }
+        }
+        districtList.innerHTML = '';
+        [...districts].sort((a, b) => a.localeCompare(b, 'tr')).forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            districtList.appendChild(opt);
+        });
+
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const city = citySelect.value;
+        const district = normalize(districtInput.value);
+        const query = normalize(stationSearch.value);
+        let visible = 0;
+
+        for (const option of stationSelect.options) {
+            const show = option.dataset.city === city
+                && (!district || normalize(option.dataset.district).includes(district))
+                && (!query || normalize(option.text).includes(query));
+            option.hidden = !show;
+            if (!show && option.selected) {
+                option.selected = false;
+            }
+            if (show) visible++;
+        }
+        stationCount.textContent = city ? visible + ' istasyon listeleniyor' : '';
+    }
+
+    const confirmOverlay = document.getElementById('confirm-overlay');
+    const confirmMessage = document.getElementById('confirm-message');
+    const confirmOk = document.getElementById('confirm-ok');
+    const confirmCancel = document.getElementById('confirm-cancel');
+    let pendingForm = null;
+
+    function closeConfirm() {
+        confirmOverlay.hidden = true;
+        pendingForm = null;
+    }
+
+    document.querySelectorAll('form.js-confirm').forEach(form => {
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            pendingForm = form;
+            confirmMessage.textContent = form.dataset.confirm || 'Bu işlemi yapmak istediğine emin misin?';
+            confirmOverlay.hidden = false;
+            confirmOk.focus();
+        });
+    });
+
+    confirmOk.addEventListener('click', () => {
+        if (pendingForm) {
+            pendingForm.submit();
+        }
+    });
+
+    confirmCancel.addEventListener('click', closeConfirm);
+    confirmOverlay.addEventListener('click', (e) => {
+        if (e.target === confirmOverlay) closeConfirm();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !confirmOverlay.hidden) closeConfirm();
+    });
+
+    const userSearch = document.getElementById('user-search');
+    const roleFilter = document.getElementById('role-filter');
+    const userRows = document.querySelectorAll('table.data-table tbody tr');
+
+    function filterUsers() {
+        const query = normalize(userSearch.value);
+        const role = roleFilter.value;
+        userRows.forEach(row => {
+            const matchesQuery = !query
+                || normalize(row.dataset.name).includes(query)
+                || normalize(row.dataset.email).includes(query);
+            const matchesRole = !role || row.dataset.role === role;
+            row.hidden = !(matchesQuery && matchesRole);
+        });
+    }
+
+    if (userSearch) {
+        userSearch.addEventListener('input', filterUsers);
+        roleFilter.addEventListener('change', filterUsers);
+    }
+
+    roleSelect.addEventListener('change', toggleStationField);
+    if (citySelect) {
+        citySelect.addEventListener('change', onCityChange);
+        districtInput.addEventListener('input', applyFilters);
+        stationSearch.addEventListener('input', applyFilters);
+        applyFilters();
+    }
+    toggleStationField();
+</script>
+</body>
+</html>
